@@ -3,79 +3,320 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#141033">
+  <meta name="theme-color" content="#120d29">
+  <meta name="color-scheme" content="dark">
   <title>A Universe Called Divya</title>
-  <meta name="claude:search" content="An interactive love letter drawn as a constellation. Tap seven stars to read short messages, then find a letter, long-distance quotes and open-when notes, all on a deep violet night sky.">
+  <meta name="description" content="An interactive constellation keepsake made just for Divya — seven stars to light, a love letter, long-distance quotes, and open-when notes under a quiet night sky.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;1,9..144,300;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script src="./script.js" defer></script>
 </head>
 <body>
   <canvas id="starfield" aria-hidden="true"></canvas>
-  <button id="motion-toggle" class="motion-toggle" type="button">Pause motion</button>
 
-  <main>
-    <header class="hero depth-layer">
-      <h1>Divya</h1>
-      <p>A little corner of my universe.<br>Seven stars are waiting. Touch each one.</p>
-    </header>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top" aria-label="A Universe Called Divya">
+        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.5l1.95 5.65L19.6 10.1l-5.65 1.95L12 17.7l-1.95-5.65L4.4 10.1l5.65-1.95L12 2.5z" fill="currentColor"/>
+          <circle cx="18.5" cy="5.5" r="1.2" fill="#ffb6c8"/>
+        </svg>
+        <span>For Divya</span>
+      </a>
 
-    <div id="sky">
-      <div class="armillary" aria-hidden="true">
-        <div class="nebula-glow"></div>
-        <div class="orbit orbit-1"></div>
-        <div class="orbit orbit-2"></div>
-        <div class="orbit orbit-3"></div>
+      <div class="topbar-actions">
+        <div class="top-progress" aria-label="Star progress">
+          <span id="top-progress-text">0 / 7</span>
+        </div>
+        <button id="motion-toggle" class="pill-btn" type="button">Pause motion</button>
       </div>
-      <svg viewBox="0 0 100 120" aria-hidden="true"></svg>
     </div>
+  </header>
 
-    <p id="count" aria-live="polite">0 of 7 stars lit</p>
-    <div id="words" aria-live="polite">Some people make the world feel softer just by being in it. You are that kind of person to me.</div>
-    <button class="plain" id="all" type="button">Light all the stars</button>
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="eyebrow">
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+          <path d="M15.5 3.5a8.5 8.5 0 1 0 5 15.3 7.2 7.2 0 1 1-5-15.3z" fill="currentColor"/>
+        </svg>
+        <span>A little keepsake under the stars</span>
+      </div>
+
+      <h1 id="hero-title">Divya</h1>
+      <p class="hero-subtitle">A quiet little corner of my universe, made just for you. Seven stars are waiting — touch each one to reveal a note.</p>
+
+      <div class="constellation-shell">
+        <div id="sky" role="group" aria-label="Interactive constellation with seven stars">
+          <div class="armillary" aria-hidden="true">
+            <div class="nebula-glow"></div>
+            <div class="orbit orbit-1"></div>
+            <div class="orbit orbit-2"></div>
+            <div class="orbit orbit-3"></div>
+          </div>
+          <svg viewBox="0 0 100 120" aria-hidden="true"></svg>
+        </div>
+
+        <div class="progress-track" aria-hidden="true" id="star-dots"></div>
+        <p id="count" class="count-label" aria-live="polite">0 of 7 stars lit</p>
+
+        <article class="note-card tilt-card" aria-live="polite">
+          <div class="card-shine" aria-hidden="true"></div>
+          <div id="note-meta" class="note-meta">Before you begin</div>
+          <h2 id="note-title" class="note-title">A sky just for you</h2>
+          <p id="note-body" class="note-body">Some people make the world feel softer just by being in it. You are that kind of person to me.</p>
+        </article>
+
+        <div class="hero-controls">
+          <button class="pill-btn pill-primary" id="all" type="button">Light all 7 stars</button>
+          <a class="pill-btn pill-primary" id="jump-to-letter" href="#letter" hidden>
+            Read your letter
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <path d="M8 3v9M4 8.5L8 12.5l4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
 
     <div id="end" hidden>
-      <div class="divider">✦ ✦ ✦</div>
-      <section id="letter" class="card tilt-card depth-reveal">
-        <div class="card-shine" aria-hidden="true"></div>
-        <h2>Dear Divya,</h2>
-        <p>My love,</p>
-        <p>I don't need a special occasion to remind you that you are special to me. I just wanted you to have a place where you can come back and find a few words written with you in mind.</p>
-        <p>I love the thought of getting to know you more, discovering the little things that make you smile, and making memories that belong to us. I don't expect every day to be perfect. I only hope we keep choosing honesty, patience, laughter, and each other through all the ordinary days too.</p>
-        <p>If this page could say one thing clearly, it would be this: you are loved, you are appreciated, and I am grateful that our paths crossed.</p>
-        <p class="sign">Always with affection,<br><em>Your person ♡</em></p>
-      </section>
+      <div class="ornament" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 24 24" width="16" height="16">
+          <path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1L12 2z" fill="currentColor"/>
+        </svg>
+        <span></span>
+      </div>
 
-      <div class="divider">✦ ✦ ✦</div>
-      <section id="between">
-        <h2 class="depth-reveal">Between us</h2>
-        <div class="bridge-3d depth-reveal">
-          <svg viewBox="0 0 100 44" role="img" aria-label="Two distant points joined by a thread of light">
-            <path d="M10 32 Q50 -10 90 32"/>
-            <circle cx="10" cy="32" r="2" fill="#fff3cf"/>
-            <circle cx="90" cy="32" r="2" fill="#ff9fb2"/>
-            <circle r="1.2" fill="#fff3cf"><animateMotion dur="5s" repeatCount="indefinite" path="M10 32 Q50 -10 90 32"/></circle>
-            <text x="10" y="40">me</text>
-            <text x="90" y="40">you</text>
-            <text x="50" y="30">same moon, different window</text>
+      <section id="letter" class="stationery-card tilt-card depth-reveal" aria-labelledby="letter-heading">
+        <div class="card-shine" aria-hidden="true"></div>
+        <div class="wax-seal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path d="M12 20.5s-7-4.4-9-8.8C1.5 8.3 3.7 5 7.2 5c2 0 3.7 1.1 4.8 2.8C13.1 6.1 14.8 5 16.8 5c3.5 0 5.7 3.3 4.2 6.7-2 4.4-9 8.8-9 8.8z" fill="currentColor"/>
           </svg>
         </div>
-        <p class="depth-reveal">We haven't met yet. We have only words, voices and time, and somehow that already feels like enough to build on.</p>
-        <div class="card tilt-card depth-reveal">
-          <div class="card-shine" aria-hidden="true"></div>
-          <div id="quote" aria-live="polite">Distance only decides where our hands are. It has no say over where our hearts are.</div>
-        </div>
-        <button class="plain" id="nextq" type="button">Another one</button>
+        <p class="section-kicker">A note to keep</p>
+        <h2 id="letter-heading">Dear Divya,</h2>
 
-        <div class="divider">✦ ✦ ✦</div>
-        <h2 class="depth-reveal">Open when...</h2>
-        <button class="env depth-reveal" type="button"><b>you miss me</b><span>Close your eyes and remember that somewhere far away, someone is thinking of you right now. Missing each other only proves this is real.</span></button>
-        <button class="env depth-reveal" type="button"><b>you can't sleep</b><span>Look up. Wherever you are, it is the same sky I am under. Rest now. I'll be in your next message.</span></button>
-        <button class="env depth-reveal" type="button"><b>you doubt us</b><span>Doubt is normal when we can't touch. Tell me what scares you. I would always rather hear it than lose you to silence.</span></button>
-        <button class="env depth-reveal" type="button"><b>the day we finally meet</b><span>I already know I'll be nervous, smiling too much, and not finding the right words. Please be patient with me. I have waited for this.</span></button>
+        <div class="letter-body">
+          <p>My love,</p>
+          <p>I don't need a special occasion to remind you that you are special to me. I just wanted you to have a soft little place where you can come back anytime and find a few words written only with you in mind.</p>
+          <p>I love the thought of getting to know you more, discovering the tiny things that make you smile, and building memories that belong quietly to us. I don't expect every day to be perfect — I only hope we keep choosing honesty, patience, laughter, and each other through all the ordinary days too.</p>
+          <p>If this page could say one thing clearly, it would be this: you are loved, you are appreciated, and I am genuinely grateful that our paths crossed.</p>
+        </div>
+
+        <p class="sign">Always with affection,<br><em>Your person</em> <span aria-hidden="true">♡</span></p>
       </section>
-      <button id="open" class="depth-reveal" type="button">Open your last message</button>
-      <p id="secret" hidden>If I had to choose one place to return to after a long day, it would be wherever I can find you. Thank you for being part of my story, Divya. ❤️</p>
-      <p class="quiet">The universe is a little more beautiful with you in it.</p>
+
+      <section class="highlights depth-reveal" aria-labelledby="tiny-things-heading">
+        <p class="section-kicker">Little reminders</p>
+        <h2 id="tiny-things-heading">Three tiny things I adore</h2>
+        <div class="mini-grid">
+          <article class="mini-card">
+            <div class="mini-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3>Your warmth</h3>
+            <p>The gentle way your presence makes an ordinary moment feel worth remembering.</p>
+          </article>
+
+          <article class="mini-card">
+            <div class="mini-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path d="M12 20s-6.5-4.1-8.4-8.2C2.2 8.7 4.2 5.5 7.5 5.5c1.9 0 3.5 1 4.5 2.5 1-1.5 2.6-2.5 4.5-2.5 3.3 0 5.3 3.2 3.9 6.3C18.5 15.9 12 20 12 20z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3>Your laugh</h3>
+            <p>Every silly joke and quiet smile that instantly turns the whole day brighter.</p>
+          </article>
+
+          <article class="mini-card">
+            <div class="mini-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path d="M16 3.5a8.5 8.5 0 1 0 4.5 15.7A7 7 0 1 1 16 3.5z" fill="currentColor"/>
+              </svg>
+            </div>
+            <h3>Our sky</h3>
+            <p>Even miles apart, we still look up at the exact same moon and wait for each other.</p>
+          </article>
+        </div>
+      </section>
+
+      <div class="ornament" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 24 24" width="16" height="16">
+          <path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1L12 2z" fill="currentColor"/>
+        </svg>
+        <span></span>
+      </div>
+
+      <section id="between" class="depth-reveal" aria-labelledby="between-heading">
+        <p class="section-kicker">Same moon, different window</p>
+        <h2 id="between-heading">Between us</h2>
+
+        <div class="bridge-card">
+          <svg viewBox="0 0 320 118" role="img" aria-label="Two distant stars connected by a softly glowing thread of light under a crescent moon">
+            <defs>
+              <linearGradient id="threadGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#fff2d6"/>
+                <stop offset="50%" stop-color="#ffb6c8"/>
+                <stop offset="100%" stop-color="#d7c9ff"/>
+              </linearGradient>
+              <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.4" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+
+            <path d="M164 16a11 11 0 1 0 6 20 9.5 9.5 0 1 1-6-20z" fill="#fff2d6" opacity="0.9"/>
+            <circle cx="116" cy="24" r="1.4" fill="#fff2d6" opacity="0.7"/>
+            <circle cx="208" cy="29" r="1.2" fill="#ffb6c8" opacity="0.7"/>
+            <circle cx="78" cy="36" r="1" fill="#d7c9ff" opacity="0.6"/>
+            <circle cx="242" cy="40" r="1.1" fill="#fff2d6" opacity="0.6"/>
+
+            <path id="bridge-path" d="M44 82 Q160 8 276 82" fill="none" stroke="url(#threadGrad)" stroke-width="1.6" stroke-dasharray="4 5" stroke-linecap="round"/>
+
+            <circle cx="44" cy="82" r="5" fill="#fff2d6" filter="url(#softGlow)"/>
+            <circle cx="276" cy="82" r="5" fill="#ffb6c8" filter="url(#softGlow)"/>
+            <circle r="3.4" fill="#fff8eb" filter="url(#softGlow)">
+              <animateMotion dur="5.5s" repeatCount="indefinite" path="M44 82 Q160 8 276 82"/>
+            </circle>
+
+            <text x="44" y="106" class="bridge-label">me</text>
+            <text x="276" y="106" class="bridge-label">you</text>
+            <text x="160" y="79" class="bridge-caption">miles apart, still close</text>
+          </svg>
+        </div>
+
+        <p class="section-intro">We haven't met yet. We have only words, voices, and time — and somehow that already feels like enough to build something beautiful on.</p>
+
+        <div class="quote-card tilt-card">
+          <div class="card-shine" aria-hidden="true"></div>
+          <p class="quote-mark" aria-hidden="true">“</p>
+          <blockquote id="quote" aria-live="polite">Distance only decides where our hands are. It has no say over where our hearts are.</blockquote>
+          <div class="quote-controls">
+            <button class="icon-pill" id="prevq" type="button" aria-label="Previous quote">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <span id="quote-count" class="quote-count">1 of 9</span>
+            <button class="icon-pill" id="nextq" type="button" aria-label="Next quote">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="ornament" aria-hidden="true">
+        <span></span>
+        <svg viewBox="0 0 24 24" width="16" height="16">
+          <path d="M12 2l2.1 6.9L21 11l-6.9 2.1L12 20l-2.1-6.9L3 11l6.9-2.1L12 2z" fill="currentColor"/>
+        </svg>
+        <span></span>
+      </div>
+
+      <section id="open-when" class="open-when depth-reveal" aria-labelledby="open-when-heading">
+        <div class="section-header-row">
+          <div>
+            <p class="section-kicker">Sealed little envelopes</p>
+            <h2 id="open-when-heading">Open when...</h2>
+          </div>
+          <button id="toggle-all-env" class="pill-btn" type="button" aria-expanded="false">
+            <span class="label-expand">Open all</span>
+            <span class="label-collapse">Close all</span>
+          </button>
+        </div>
+
+        <details class="envelope">
+          <summary>
+            <span class="env-label">you miss me</span>
+            <span class="env-hint">tap to unseal</span>
+          </summary>
+          <div class="envelope-body">
+            <p>Close your eyes for a second and remember that somewhere far away, someone is thinking of you right now. Missing each other only proves that what we feel is real.</p>
+          </div>
+        </details>
+
+        <details class="envelope">
+          <summary>
+            <span class="env-label">you can't sleep</span>
+            <span class="env-hint">tap to unseal</span>
+          </summary>
+          <div class="envelope-body">
+            <p>Look up at the quiet night. Wherever you are, it is the same sky I am under. Take a slow breath and rest now — I'll be waiting in your next message.</p>
+          </div>
+        </details>
+
+        <details class="envelope">
+          <summary>
+            <span class="env-label">you doubt us</span>
+            <span class="env-hint">tap to unseal</span>
+          </summary>
+          <div class="envelope-body">
+            <p>Doubt is normal when we can't reach out and hold hands. Tell me what scares you. I would always rather listen and stay close than lose you to silence.</p>
+          </div>
+        </details>
+
+        <details class="envelope">
+          <summary>
+            <span class="env-label">you need a smile</span>
+            <span class="env-hint">tap to unseal</span>
+          </summary>
+          <div class="envelope-body">
+            <p>Reminder: you are someone's favorite notification, favorite daydream, and favorite part of checking their phone. Never forget how lovely you are.</p>
+          </div>
+        </details>
+
+        <details class="envelope">
+          <summary>
+            <span class="env-label">the day we finally meet</span>
+            <span class="env-hint">tap to unseal</span>
+          </summary>
+          <div class="envelope-body">
+            <p>I already know I'll be nervous, smiling way too much, and completely forgetting the right words. Please be patient with me — I have waited so happily for that moment.</p>
+          </div>
+        </details>
+      </section>
+
+      <section class="finale depth-reveal" aria-labelledby="finale-heading">
+        <h2 id="finale-heading" class="visually-hidden">Final message</h2>
+
+        <button id="open" class="seal-btn" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M12 20.5s-7-4.4-9-8.8C1.5 8.3 3.7 5 7.2 5c2 0 3.7 1.1 4.8 2.8C13.1 6.1 14.8 5 16.8 5c3.5 0 5.7 3.3 4.2 6.7-2 4.4-9 8.8-9 8.8z" fill="currentColor"/>
+          </svg>
+          <span>Open your last message</span>
+        </button>
+
+        <article id="secret" class="secret-card" hidden aria-live="polite">
+          <p class="section-kicker">One last thing</p>
+          <p class="secret-text">If I had to choose one place to return to after a long day, it would be wherever I can find you. Thank you for being part of my story, Divya.</p>
+          <div class="secret-heart" aria-hidden="true">♡</div>
+        </article>
+
+        <div class="send-heart-wrap">
+          <button id="send-heart" class="pill-btn heart-btn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+              <path d="M12 20.5s-7-4.4-9-8.8C1.5 8.3 3.7 5 7.2 5c2 0 3.7 1.1 4.8 2.8C13.1 6.1 14.8 5 16.8 5c3.5 0 5.7 3.3 4.2 6.7-2 4.4-9 8.8-9 8.8z" fill="currentColor"/>
+            </svg>
+            <span>Send a tiny heart back</span>
+          </button>
+          <p id="heart-status" class="heart-status" aria-live="polite"></p>
+        </div>
+
+        <footer class="footer">
+          <p>The universe is a little softer and much more beautiful with you in it.</p>
+        </footer>
+      </section>
     </div>
   </main>
 </body>

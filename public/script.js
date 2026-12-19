@@ -1,9 +1,14 @@
 /* ===== Text-rose background: "I Love u Divya" ===== */
 (function () {
   const cv = document.getElementById('rose-bg'), ctx = cv.getContext('2d');
-  const MSG = "I Love u Divya", LET = "ILoveuDivya";
-  let W, H, dpr, fs, R, cx, cy, petals = [], pts = [], stem = [], leaves = [], fall = [];
-  let T = 0, last = 0, raf = null, paused = false;
+  const MSG = "I Love u Divya", LET = "ILoveuDivya", BEAT = 1.7;
+  let W, H, dpr, fs, R, cx, cy;
+  let petals = [], pts = [], stem = [], leaves = [], fall = [], motes = [], sparks = [], pops = [];
+  let T = 0, last = 0, raf = null, paused = false, lean = 0, leanY = 0;
+  const ptr = { x: 0, y: 0 };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeBack = p => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 
   function inP(p, x, y) {
     const dx = x - p.x, dy = y - p.y, c = Math.cos(p.rot), s = Math.sin(p.rot);
@@ -13,6 +18,19 @@
   function topAt(x, y) {
     for (let j = petals.length - 1; j >= 0; j--) if (inP(petals[j], x, y)) return j;
     return -1;
+  }
+  function spawnMote(m, fresh) {
+    const a = rnd(0, 6.283), rr = R * rnd(0.3, 1.15);
+    m.x = cx + Math.cos(a) * rr; m.y = cy + Math.sin(a) * rr * 0.9;
+    m.vy = rnd(14, 38); m.ph = rnd(0, 6.28); m.sz = rnd(0.9, 2.6);
+    m.life = fresh ? rnd(0.2, 1) : 1; m.hue = rnd(335, 360);
+  }
+  function spawnFall(p, anywhere) {
+    p.x = rnd(0, W); p.y = anywhere ? rnd(-20, H) : rnd(-60, -10);
+    p.v = rnd(22, 52); p.ph = rnd(0, 6.28); p.sz = fs * rnd(0.9, 2.1);
+    p.rot = rnd(0, 6.28); p.vr = rnd(-1.2, 1.2); p.flip = rnd(0, 6.28); p.vf = rnd(1, 3);
+    p.ch = Math.random() < 0.45 ? "♥" : LET[Math.floor(Math.random() * LET.length)];
+    p.hue = rnd(335, 360);
   }
 
   function build() {
@@ -54,16 +72,24 @@
         if (shade && !rim) light *= 0.5;
         if (rim) { light += 24; sat = 70; }
         pts.push({
-          x, y, ch: LET[cnt++ % LET.length],
-          col: `hsl(${350 + u * 6},${sat}%,${Math.min(78, light)}%)`,
+          x, y, ch: LET[cnt++ % LET.length], rim,
+          h: 350 + u * 6, s: sat, l: Math.min(78, light),
+          dc: Math.hypot(x - cx, y - cy) / R,
           d: 0.2 + p.ord * 0.32 + (1 + u) * 0.15 + Math.random() * 0.15
         });
       }
     }
     for (let a = 0.6; a < 5 * Math.PI; a += 0.42 - a * 0.02) {
       const r = a / (5 * Math.PI) * R * 0.15;
-      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.92, ch: LET[cnt++ % LET.length], col: "hsl(350,75%,62%)", d: 6.5 + a * 0.12 });
+      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.92, ch: LET[cnt++ % LET.length], rim: false,
+        h: 350, s: 75, l: 62, dc: r / R, d: 6.5 + a * 0.12 });
     }
+
+    // twinkling sparkles on petal rims
+    const rims = pts.filter(p => p.rim);
+    sparks = Array.from({ length: Math.min(44, rims.length) }, () => ({
+      p: rims[Math.floor(Math.random() * rims.length)], ph: rnd(0, 6.28), sp: rnd(0.8, 2.4)
+    }));
 
     stem = [];
     const y0 = cy + R * 0.85, y1 = H * 0.99, n = Math.floor((y1 - y0) / (fs * 0.95));
@@ -79,82 +105,185 @@
       leaves.push({ s, u0, Ll, Wd, g });
     });
 
-    fall = Array.from({ length: 22 }, () => ({
-      x: Math.random() * W, y: Math.random() * H, v: 18 + Math.random() * 30, ph: Math.random() * 6.28,
-      sz: fs * (0.9 + Math.random() * 1.1), ch: Math.random() < 0.5 ? "♥" : LET[Math.floor(Math.random() * LET.length)]
-    }));
+    fall = Array.from({ length: 26 }, () => { const p = {}; spawnFall(p, true); return p; });
+    motes = Array.from({ length: 60 }, () => { const m = {}; spawnMote(m, true); return m; });
+    pops = [];
   }
 
   function stemPt(u, t) {
     const y0 = cy + R * 0.85, y1 = H * 0.99;
-    return { x: cx + 26 * Math.sin(u * 2.2) + Math.sin(t * 0.8) * 7 * u, y: y0 + (y1 - y0) * u };
+    return { x: cx + 26 * Math.sin(u * 2.2) + Math.sin(t * 0.8 - u * 2) * 7 * u, y: y0 + (y1 - y0) * u };
   }
 
-  function draw(t, moving) {
+  function draw(t, dt) {
+    const moving = dt > 0;
+    if (moving) {
+      lean += (ptr.x - lean) * Math.min(1, dt * 3);
+      leanY += (ptr.y - leanY) * Math.min(1, dt * 3);
+    }
+    ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, W, H);
 
-    // scrolling "I Love u Divya" rows
+    // heartbeat (lub-dub)
+    const cph = (t % BEAT) / BEAT;
+    const beat = Math.exp(-(((cph - 0.06) / 0.045) ** 2)) + 0.65 * Math.exp(-(((cph - 0.24) / 0.05) ** 2));
+
+    // 1) scrolling love-text rows with a travelling shine
     ctx.font = `${Math.round(fs * 1.5)}px Georgia, serif`;
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
     const row = fs * 3.2, unit = ctx.measureText(MSG + "     ").width;
     for (let r = 0, y = row / 2; y < H + row; r++, y += row) {
       const dir = r % 2 ? 1 : -1, off = ((t * 28 * dir) % unit + unit) % unit;
-      ctx.fillStyle = `rgba(255,120,160,${0.14 + 0.06 * Math.sin(t * 1.2 + r * 0.7)})`;
+      const pp = ((t * 0.12 + r * 0.13) % 1.5) - 0.25;
+      const g = ctx.createLinearGradient(0, 0, W, 0);
+      const lo = clamp01(pp - 0.14), mid = clamp01(pp), hi = clamp01(pp + 0.14);
+      const baseC = `rgba(255,120,160,${0.13 + 0.05 * Math.sin(t * 1.2 + r * 0.7)})`;
+      g.addColorStop(0, baseC); g.addColorStop(lo, baseC);
+      g.addColorStop(mid, "rgba(255,215,228,0.6)");
+      g.addColorStop(hi, baseC); g.addColorStop(1, baseC);
+      ctx.fillStyle = g;
       for (let x = -unit + off; x < W + unit; x += unit) ctx.fillText(MSG, x, y);
     }
-
     ctx.textAlign = "center";
+
+    // 2) rotating light rays + pulsing glow
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.translate(cx, cy); ctx.rotate(t * 0.06);
+    const rg = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 2.8);
+    rg.addColorStop(0, `rgba(255,60,110,${0.2 + 0.05 * beat})`); rg.addColorStop(1, "rgba(255,60,110,0)");
+    ctx.fillStyle = rg; ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, w = 0.1 + 0.03 * Math.sin(t * 0.9 + i);
+      ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a - w) * R * 2.8, Math.sin(a - w) * R * 2.8);
+      ctx.lineTo(Math.cos(a + w) * R * 2.8, Math.sin(a + w) * R * 2.8);
+    }
+    ctx.fill();
+    ctx.restore();
+
+    const gl = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.6);
+    gl.addColorStop(0, `rgba(255,40,90,${0.22 + 0.12 * beat})`); gl.addColorStop(1, "rgba(255,40,90,0)");
+    ctx.fillStyle = gl; ctx.fillRect(cx - R * 1.8, cy - R * 1.8, R * 3.6, R * 3.6);
+
+    // 3) heartbeat ripple ring
+    if (t > 3) {
+      const age = t % BEAT, ra = Math.max(0, 1 - age / 1.3) * 0.45;
+      if (ra > 0.01) {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        ctx.strokeStyle = `rgba(255,120,165,${ra})`; ctx.lineWidth = 2;
+        ctx.setLineDash([fs * 0.5, fs * 0.9]); ctx.lineDashOffset = -t * 20;
+        ctx.beginPath(); const rr = R * (0.95 + age * 0.9);
+        ctx.ellipse(cx, cy, rr, rr * 0.92, 0, 0, 6.283); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 4) tumbling petals / hearts
     fall.forEach(p => {
-      if (moving) { p.y += p.v / 60; p.x += Math.sin(t + p.ph) * 0.4; if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; } }
-      ctx.globalAlpha = 0.35; ctx.fillStyle = "#ff7aa2";
+      if (moving) {
+        p.y += p.v * dt; p.x += Math.sin(t * 0.9 + p.ph) * 22 * dt + 6 * dt;
+        p.rot += p.vr * dt; p.flip += p.vf * dt;
+        if (p.y > H + 30 || p.x > W + 40) spawnFall(p, false);
+      }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(Math.cos(p.flip), 1);
+      ctx.globalAlpha = 0.45; ctx.fillStyle = `hsl(${p.hue},90%,70%)`;
       ctx.font = `${p.sz}px "Courier New", monospace`;
-      ctx.fillText(p.ch, p.x, p.y);
+      ctx.fillText(p.ch, 0, 0);
+      ctx.restore();
     });
     ctx.globalAlpha = 1;
     ctx.font = `bold ${fs}px "Courier New", monospace`;
 
+    // 5) stem with an energy pulse climbing toward the bloom
+    const pulse = 1 - ((t * 0.5) % 1.5);
     stem.forEach(s => {
       const age = t - s.d; if (age < 0) return;
-      const p = stemPt(s.u, t);
+      const p = stemPt(s.u, t), e = Math.exp(-(((s.u - pulse) / 0.06) ** 2));
       ctx.globalAlpha = Math.min(1, age / 0.4);
-      ctx.fillStyle = `hsl(125,55%,${28 + 12 * Math.sin(t * 2 + s.u * 9)}%)`;
+      ctx.fillStyle = `hsl(${125 - e * 25},${55 + e * 30}%,${28 + 10 * Math.sin(t * 2 + s.u * 9) + e * 40}%)`;
       ctx.fillText(s.ch, p.x, p.y);
     });
 
     leaves.forEach(lf => {
       const k0 = Math.min(1, Math.max(0, (t - (1.6 + lf.u0)) / 1.2)); if (k0 <= 0) return;
-      const an = stemPt(lf.u0, t), ang = 0.55 + Math.sin(t * 0.9 + lf.s) * 0.06;
+      const an = stemPt(lf.u0, t), ang = 0.55 + Math.sin(t * 0.9 + lf.s) * 0.08;
       const dx = lf.s * Math.cos(ang), dy = -Math.sin(ang), px = -dy, py = dx;
       lf.g.forEach(c => {
         const w = Math.sin(Math.PI * c.u) * lf.Wd * c.v * k0;
+        const shine = Math.max(0, Math.sin(t * 1.4 - c.u * 5 + lf.s)) * 12;
         ctx.globalAlpha = k0;
-        ctx.fillStyle = `hsl(${130 - c.v * 12},60%,${26 + 14 * Math.abs(c.v) + 6 * Math.sin(t * 2 + c.u * 6)}%)`;
+        ctx.fillStyle = `hsl(${130 - c.v * 12},60%,${26 + 14 * Math.abs(c.v) + shine}%)`;
         ctx.fillText(c.ch, an.x + dx * c.u * lf.Ll * k0 + px * w, an.y + dy * c.u * lf.Ll * k0 + py * w);
       });
     });
 
-    const gl = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.5);
-    gl.addColorStop(0, `rgba(255,40,90,${0.22 + 0.06 * Math.sin(t * 2)})`); gl.addColorStop(1, "rgba(255,40,90,0)");
-    ctx.globalAlpha = 1; ctx.fillStyle = gl; ctx.fillRect(cx - R * 1.6, cy - R * 1.6, R * 3.2, R * 3.2);
-
-    const pivotY = cy + R * 0.9, breath = 1 + 0.02 * Math.sin(t * 1.8);
+    // 6) the rose head: blooms open, beats, sways toward the pointer
+    const bl = t < 6.5 ? easeBack(clamp01(t / 6.5)) : 1;
+    const sc = (0.35 + 0.65 * bl) * (1 + 0.038 * beat + 0.01 * Math.sin(t * 1.8));
+    const pivotY = cy + R * 0.9;
+    const sweepC = (((t * 0.45) % 3) - 1.5) * R, sweepW = R * 0.2;
     ctx.save();
-    ctx.translate(cx, pivotY); ctx.rotate(Math.sin(t * 0.7) * 0.025); ctx.scale(breath, breath); ctx.translate(-cx, -pivotY);
+    ctx.translate(cx + lean * 10, pivotY);
+    ctx.rotate((1 - bl) * -1.0 + Math.sin(t * 0.7) * 0.025 + lean * 0.07);
+    ctx.scale(sc, sc); ctx.translate(-cx, -pivotY);
     ctx.font = `bold ${(fs * 1.05).toFixed(1)}px "Courier New", monospace`;
     for (const p of pts) {
       const age = t - p.d; if (age < 0) continue;
       const k = Math.min(1, age / 0.5);
-      ctx.globalAlpha = k * (0.88 + 0.12 * Math.sin(t * 3 + p.x * 0.05 + p.y * 0.05));
-      ctx.fillStyle = p.col;
-      ctx.fillText(p.ch, p.x, p.y + (1 - k) * 6);
+      const rip = Math.sin(t * 1.6 - p.dc * 5) * 0.012;
+      const x = p.x + (p.x - cx) * rip, y = p.y + (p.y - cy) * rip;
+      const q = (p.x - cx) * 0.8 + (p.y - cy) * 0.6;
+      const gS = Math.exp(-(((q - sweepC) / sweepW) ** 2));
+      const wv = Math.max(0, Math.sin(t * 2.2 - p.dc * 6)) * 8;
+      const l = Math.min(94, p.l + gS * 32 + wv + beat * 6), s = p.s - gS * 40;
+      ctx.globalAlpha = k * (0.9 + 0.1 * Math.sin(t * 3 + p.x * 0.05 + p.y * 0.05));
+      ctx.fillStyle = `hsl(${p.h | 0},${s | 0}%,${l | 0}%)`;
+      ctx.fillText(p.ch, x, y + (1 - k) * 6);
     }
-    ctx.restore(); ctx.globalAlpha = 1;
+    // twinkling sparkles
+    ctx.globalCompositeOperation = "lighter";
+    sparks.forEach(sk => {
+      const a = Math.pow(Math.max(0, Math.sin(t * sk.sp + sk.ph)), 8);
+      if (a < 0.04 || t < sk.p.d + 0.6) return;
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#fff0f5";
+      ctx.font = `${(fs * (1.1 + 2.4 * a)).toFixed(1)}px "Courier New", monospace`;
+      ctx.fillText("✦", sk.p.x, sk.p.y);
+    });
+    ctx.restore();
+    ctx.globalAlpha = 1;
+
+    // 7) rising glowing motes (pollen / fireflies)
+    ctx.globalCompositeOperation = "lighter";
+    for (const m of motes) {
+      if (moving) {
+        m.y -= m.vy * dt; m.x += Math.sin(t * 0.8 + m.ph) * 14 * dt; m.life -= dt * 0.16;
+        if (m.life <= 0) spawnMote(m, false);
+      }
+      const a = Math.sin(Math.PI * clamp01(m.life)) * (0.55 + 0.45 * Math.sin(t * 4 + m.ph));
+      if (a <= 0.02) continue;
+      const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, m.sz * 5);
+      g.addColorStop(0, `hsla(${m.hue},100%,85%,${a})`); g.addColorStop(1, `hsla(${m.hue},100%,60%,0)`);
+      ctx.fillStyle = g; ctx.fillRect(m.x - m.sz * 5, m.y - m.sz * 5, m.sz * 10, m.sz * 10);
+    }
+    ctx.globalCompositeOperation = "source-over";
+
+    // 8) click / tap hearts
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const h = pops[i];
+      if (moving) { h.x += h.vx * dt; h.y += h.vy * dt; h.vy -= 40 * dt; h.life -= dt * 0.7; }
+      if (h.life <= 0) { pops.splice(i, 1); continue; }
+      ctx.globalAlpha = clamp01(h.life); ctx.fillStyle = `hsl(${h.hue},95%,72%)`;
+      ctx.font = `${h.sz}px "Courier New", monospace`;
+      ctx.fillText(h.ch, h.x, h.y);
+    }
+    ctx.globalAlpha = 1;
   }
 
   function loop(ms) {
     if (paused) { raf = null; return; }
-    T += Math.min(0.1, (ms - last) / 1000); last = ms;
-    draw(T, true);
+    const dt = Math.min(0.1, (ms - last) / 1000); last = ms; T += dt;
+    draw(T, dt);
     raf = requestAnimationFrame(loop);
   }
   function start() { if (raf === null && !paused) { last = performance.now(); raf = requestAnimationFrame(loop); } }
@@ -162,24 +291,33 @@
   window.roseBg = {
     setPaused(p) {
       paused = p;
-      if (p) { if (raf !== null) cancelAnimationFrame(raf); raf = null; draw(Math.max(T, 20), false); }
+      if (p) { if (raf !== null) cancelAnimationFrame(raf); raf = null; draw(Math.max(T, 20), 0); }
       else start();
     }
   };
 
-  addEventListener('resize', () => { build(); if (paused) draw(Math.max(T, 20), false); });
+  addEventListener('pointermove', e => { ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
+  addEventListener('pointerdown', e => {
+    if (paused) return;
+    for (let i = 0; i < 9; i++) pops.push({
+      x: e.clientX, y: e.clientY, vx: rnd(-70, 70), vy: rnd(-150, -60), life: 1,
+      sz: fs * rnd(1.2, 2.4), ch: Math.random() < 0.7 ? "♥" : "✦", hue: rnd(335, 360)
+    });
+  }, { passive: true });
+  addEventListener('resize', () => { build(); if (paused) draw(Math.max(T, 20), 0); });
   build();
   start();
 })();
 
+// Points trace a perfect "D": top -> bowl (half-ellipse) -> bottom -> stem middle -> back to top
 const points = [
-  { x: 22, y: 12, z: 12 },
-  { x: 22, y: 60, z: -10 },
-  { x: 22, y: 108, z: 14 },
-  { x: 56, y: 102, z: -8 },
-  { x: 80, y: 78, z: 16 },
-  { x: 80, y: 40, z: -14 },
-  { x: 56, y: 18, z: 6 },
+  { x: 22, y: 12, z: 0 },
+  { x: 54.9, y: 21.2, z: 0 },
+  { x: 75.3, y: 45.2, z: 0 },
+  { x: 75.3, y: 74.8, z: 0 },
+  { x: 54.9, y: 98.8, z: 0 },
+  { x: 22, y: 108, z: 0 },
+  { x: 22, y: 60, z: 0 },
 ];
 
 const texts = [

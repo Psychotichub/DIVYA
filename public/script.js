@@ -337,16 +337,14 @@ const heartReplies = [
 ];
 
 // ------------------------------------------------------------
-// Motion Preference & Pause/Play Control (WCAG 2.2.2)
+// Motion Preference (respects the device's "reduce motion" setting)
 // ------------------------------------------------------------
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-const motionToggle = document.getElementById('motion-toggle');
 const bridgeSvg = document.querySelector('.bridge-card svg');
 let motionPaused = reducedMotionQuery.matches;
 
 function syncMotionUI() {
   document.body.classList.toggle('motion-paused', motionPaused);
-  motionToggle.textContent = motionPaused ? 'Play motion' : 'Pause motion';
   if (window.roseBg) window.roseBg.setPaused(motionPaused);
   if (bridgeSvg && typeof bridgeSvg.pauseAnimations === 'function') {
     if (motionPaused) bridgeSvg.pauseAnimations();
@@ -363,11 +361,6 @@ function syncMotionUI() {
     startLoop();
   }
 }
-
-motionToggle.addEventListener('click', () => {
-  motionPaused = !motionPaused;
-  syncMotionUI();
-});
 
 reducedMotionQuery.addEventListener('change', (e) => {
   motionPaused = e.matches;

@@ -1219,3 +1219,49 @@
   filter: drop-shadow(0 0 10px rgba(255, 182, 200, 0.55));
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
+
+/* ---------- Readability over the rose background ---------- */
+:root {
+  --ink: #fffafc;          /* main text: near-white */
+  --ink-muted: #f0e8ff;    /* secondary text: much brighter than before */
+  --rose-bright: #ffe1ea;  /* labels / kickers */
+}
+
+/* soft dark band behind the text column so the rose never fights the words */
+main::before {
+  content: "";
+  position: absolute;
+  inset: 0 -1.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, rgba(12, 6, 28, 0.5) 16%, rgba(12, 6, 28, 0.5) 84%, transparent);
+}
+
+/* darker glass behind card text */
+.note-card,
+.stationery-card,
+.quote-card,
+.mini-card,
+.envelope,
+.secret-card {
+  background-color: rgba(20, 11, 44, 0.72);
+}
+
+/* thin dark halo around text keeps letters crisp on bright petals */
+main p,
+main h2,
+main h3,
+main blockquote,
+main summary,
+.count-label,
+.note-meta,
+.section-kicker {
+  text-shadow: 0 1px 2px rgba(8, 3, 20, 0.9), 0 0 12px rgba(8, 3, 20, 0.75);
+}
+
+.hero-subtitle,
+.count-label,
+.section-intro,
+.footer p {
+  color: #f6eeff;
+}

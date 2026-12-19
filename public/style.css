@@ -397,8 +397,8 @@
   }
 
   #sky line {
-    stroke: var(--star);
-    stroke-width: 0.52;
+    stroke: #fff6dc;
+    stroke-width: 0.75;
     stroke-linecap: round;
     stroke-dasharray: 120;
     stroke-dashoffset: 120;
@@ -419,8 +419,8 @@
     margin: -27px 0 0 -27px;
     border: 0;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255, 182, 200, 0.16) 0%, transparent 66%);
-    color: var(--rose-bright);
+    background: radial-gradient(circle, rgba(255, 214, 228, 0.34) 0%, rgba(255, 182, 200, 0.12) 45%, transparent 70%);
+    color: #fff8e1;
     display: grid;
     place-items: center;
     padding: 0;
@@ -431,15 +431,16 @@
   }
 
   .star-glyph {
-    font-size: 1.7rem;
+    font-size: 2rem;
     line-height: 1;
-    text-shadow: 0 0 12px rgba(255, 182, 200, 0.75);
+    text-shadow:
+      0 0 4px #fff,
+      0 0 10px rgba(255, 236, 190, 0.95),
+      0 0 22px rgba(255, 150, 190, 0.9),
+      0 0 38px rgba(255, 120, 170, 0.55);
     scale: 1;
     transition: scale 0.25s ease, text-shadow 0.3s ease;
     pointer-events: none;
-    @media (prefers-reduced-motion: no-preference) {
-      animation: star-pulse 2.8s ease-in-out infinite;
-    }
   }
 
   .star-num {
@@ -474,7 +475,8 @@
 
   .star.on .star-glyph {
     animation: none;
-    text-shadow: 0 0 12px var(--star), 0 0 26px var(--rose), 0 0 42px rgba(216, 206, 255, 0.72);
+    color: #ffffff;
+    text-shadow: 0 0 5px #fff, 0 0 14px #fff2d6, 0 0 30px #ffb6c8, 0 0 52px rgba(216, 206, 255, 0.85);
   }
 
   .star.on .star-num {
@@ -1209,3 +1211,11 @@
     opacity: 0.5;
   }
   @media (max-width: 600px) { #rose-bg { opacity: 0.4; } }
+
+/* Emoji that matches each quote */
+.quote-emoji {
+  font-size: 2.3rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 10px rgba(255, 182, 200, 0.55));
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}

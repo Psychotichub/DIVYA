@@ -1,11 +1,10 @@
 /* ===== Text-rose background: "I Love u Divya" ===== */
 (function () {
   const cv = document.getElementById('rose-bg'), ctx = cv.getContext('2d');
-  const MSG = "I Love u Divya", LET = "ILoveuDivya", BEAT = 1.7;
+  const MSG = "I Love u Divya", LET = "ILoveuDivya";
   let W, H, dpr, fs, R, cx, cy;
   let petals = [], pts = [], stem = [], leaves = [], fall = [], motes = [], sparks = [], pops = [];
-  let T = 0, last = 0, raf = null, paused = false, lean = 0, leanY = 0;
-  const ptr = { x: 0, y: 0 };
+  let T = 0, last = 0, raf = null, paused = false;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp01 = v => Math.max(0, Math.min(1, v));
   const easeBack = p => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
@@ -72,7 +71,7 @@
         if (shade && !rim) light *= 0.5;
         if (rim) { light += 24; sat = 70; }
         pts.push({
-          x, y, ch: LET[cnt++ % LET.length], rim,
+          x, y, ch: LET[cnt++ % LET.length], rim, k: p.k,
           h: 350 + u * 6, s: sat, l: Math.min(78, light),
           dc: Math.hypot(x - cx, y - cy) / R,
           d: 0.2 + p.ord * 0.32 + (1 + u) * 0.15 + Math.random() * 0.15
@@ -81,7 +80,7 @@
     }
     for (let a = 0.6; a < 5 * Math.PI; a += 0.42 - a * 0.02) {
       const r = a / (5 * Math.PI) * R * 0.15;
-      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.92, ch: LET[cnt++ % LET.length], rim: false,
+      pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r * 0.92, ch: LET[cnt++ % LET.length], rim: false, k: 4,
         h: 350, s: 75, l: 62, dc: r / R, d: 6.5 + a * 0.12 });
     }
 
@@ -117,16 +116,15 @@
 
   function draw(t, dt) {
     const moving = dt > 0;
-    if (moving) {
-      lean += (ptr.x - lean) * Math.min(1, dt * 3);
-      leanY += (ptr.y - leanY) * Math.min(1, dt * 3);
-    }
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, W, H);
 
-    // heartbeat (lub-dub)
-    const cph = (t % BEAT) / BEAT;
-    const beat = Math.exp(-(((cph - 0.06) / 0.045) ** 2)) + 0.65 * Math.exp(-(((cph - 0.24) / 0.05) ** 2));
+    // each petal layer sways a little differently, like silk in a light breeze
+    const swC = [], swS = [];
+    for (let k = 0; k < 6; k++) {
+      const a = Math.sin(t * 0.5 + k * 0.8) * 0.03 * (0.4 + k * 0.25);
+      swC.push(Math.cos(a)); swS.push(Math.sin(a));
+    }
 
     // 1) scrolling love-text rows with a travelling shine
     ctx.font = `${Math.round(fs * 1.5)}px Georgia, serif`;
@@ -151,7 +149,7 @@
     ctx.globalCompositeOperation = "lighter";
     ctx.translate(cx, cy); ctx.rotate(t * 0.06);
     const rg = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * 2.8);
-    rg.addColorStop(0, `rgba(255,60,110,${0.2 + 0.05 * beat})`); rg.addColorStop(1, "rgba(255,60,110,0)");
+    rg.addColorStop(0, 'rgba(255,60,110,0.21)'); rg.addColorStop(1, "rgba(255,60,110,0)");
     ctx.fillStyle = rg; ctx.beginPath();
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6, w = 0.1 + 0.03 * Math.sin(t * 0.9 + i);
@@ -162,21 +160,8 @@
     ctx.restore();
 
     const gl = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.6);
-    gl.addColorStop(0, `rgba(255,40,90,${0.22 + 0.12 * beat})`); gl.addColorStop(1, "rgba(255,40,90,0)");
+    gl.addColorStop(0, 'rgba(255,40,90,0.25)'); gl.addColorStop(1, "rgba(255,40,90,0)");
     ctx.fillStyle = gl; ctx.fillRect(cx - R * 1.8, cy - R * 1.8, R * 3.6, R * 3.6);
-
-    // 3) heartbeat ripple ring
-    if (t > 3) {
-      const age = t % BEAT, ra = Math.max(0, 1 - age / 1.3) * 0.45;
-      if (ra > 0.01) {
-        ctx.save(); ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = `rgba(255,120,165,${ra})`; ctx.lineWidth = 2;
-        ctx.setLineDash([fs * 0.5, fs * 0.9]); ctx.lineDashOffset = -t * 20;
-        ctx.beginPath(); const rr = R * (0.95 + age * 0.9);
-        ctx.ellipse(cx, cy, rr, rr * 0.92, 0, 0, 6.283); ctx.stroke();
-        ctx.restore();
-      }
-    }
 
     // 4) tumbling petals / hearts
     fall.forEach(p => {
@@ -194,13 +179,12 @@
     ctx.globalAlpha = 1;
     ctx.font = `bold ${fs}px "Courier New", monospace`;
 
-    // 5) stem with an energy pulse climbing toward the bloom
-    const pulse = 1 - ((t * 0.5) % 1.5);
+    // 5) stem
     stem.forEach(s => {
       const age = t - s.d; if (age < 0) return;
-      const p = stemPt(s.u, t), e = Math.exp(-(((s.u - pulse) / 0.06) ** 2));
+      const p = stemPt(s.u, t);
       ctx.globalAlpha = Math.min(1, age / 0.4);
-      ctx.fillStyle = `hsl(${125 - e * 25},${55 + e * 30}%,${28 + 10 * Math.sin(t * 2 + s.u * 9) + e * 40}%)`;
+      ctx.fillStyle = `hsl(125,55%,${28 + 8 * Math.sin(t * 1.2 + s.u * 7)}%)`;
       ctx.fillText(s.ch, p.x, p.y);
     });
 
@@ -217,25 +201,25 @@
       });
     });
 
-    // 6) the rose head: blooms open, beats, sways toward the pointer
+    // 6) the rose head: blooms open, then sways gently in an endless loop
     const bl = t < 6.5 ? easeBack(clamp01(t / 6.5)) : 1;
-    const sc = (0.35 + 0.65 * bl) * (1 + 0.038 * beat + 0.01 * Math.sin(t * 1.8));
+    const sc = (0.35 + 0.65 * bl) * 1;
     const pivotY = cy + R * 0.9;
     const sweepC = (((t * 0.45) % 3) - 1.5) * R, sweepW = R * 0.2;
     ctx.save();
-    ctx.translate(cx + lean * 10, pivotY);
-    ctx.rotate((1 - bl) * -1.0 + Math.sin(t * 0.7) * 0.025 + lean * 0.07);
+    ctx.translate(cx + Math.sin(t * 0.4) * 5, pivotY);
+    ctx.rotate((1 - bl) * -1.0 + Math.sin(t * 0.7) * 0.025);
     ctx.scale(sc, sc); ctx.translate(-cx, -pivotY);
     ctx.font = `bold ${(fs * 1.05).toFixed(1)}px "Courier New", monospace`;
     for (const p of pts) {
       const age = t - p.d; if (age < 0) continue;
       const k = Math.min(1, age / 0.5);
-      const rip = Math.sin(t * 1.6 - p.dc * 5) * 0.012;
-      const x = p.x + (p.x - cx) * rip, y = p.y + (p.y - cy) * rip;
+      const kk = p.k + 1, ddx = p.x - cx, ddy = p.y - cy;
+      const x = cx + ddx * swC[kk] - ddy * swS[kk], y = cy + ddx * swS[kk] + ddy * swC[kk];
       const q = (p.x - cx) * 0.8 + (p.y - cy) * 0.6;
       const gS = Math.exp(-(((q - sweepC) / sweepW) ** 2));
-      const wv = Math.max(0, Math.sin(t * 2.2 - p.dc * 6)) * 8;
-      const l = Math.min(94, p.l + gS * 32 + wv + beat * 6), s = p.s - gS * 40;
+      const wv = (Math.sin(t * 0.9 + p.x * 0.03 + p.y * 0.02) + 1) * 3;
+      const l = Math.min(94, p.l + gS * 32 + wv), s = p.s - gS * 40;
       ctx.globalAlpha = k * (0.9 + 0.1 * Math.sin(t * 3 + p.x * 0.05 + p.y * 0.05));
       ctx.fillStyle = `hsl(${p.h | 0},${s | 0}%,${l | 0}%)`;
       ctx.fillText(p.ch, x, y + (1 - k) * 6);
@@ -296,7 +280,6 @@
     }
   };
 
-  addEventListener('pointermove', e => { ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
   addEventListener('pointerdown', e => {
     if (paused) return;
     for (let i = 0; i < 9; i++) pops.push({
@@ -341,6 +324,9 @@ const quotes = [
   'Missing you is just love with nowhere to go yet.',
   'Same moon, different window.',
 ];
+
+// One emoji per quote, in the same order as `quotes`
+const quoteEmojis = ['💞', '💌', '🏡', '🫶', '🌍', '💫', '⏳', '🥺', '🌙'];
 
 const heartReplies = [
   'Caught it. Holding onto that one.',
@@ -881,14 +867,21 @@ allBtn.addEventListener('click', () => {
 let qi = 0;
 const quoteEl = document.getElementById('quote');
 const quoteCountEl = document.getElementById('quote-count');
+const quoteEmojiEl = document.getElementById('quote-emoji');
+quoteEmojiEl.textContent = quoteEmojis[0];
 
 function updateQuote(delta) {
   quoteEl.style.opacity = '0';
+  quoteEmojiEl.style.opacity = '0';
+  quoteEmojiEl.style.transform = 'scale(0.6)';
   setTimeout(() => {
     qi = (qi + delta + quotes.length) % quotes.length;
     quoteEl.textContent = quotes[qi];
     quoteCountEl.textContent = `${qi + 1} of ${quotes.length}`;
     quoteEl.style.opacity = '1';
+    quoteEmojiEl.textContent = quoteEmojis[qi];
+    quoteEmojiEl.style.opacity = '1';
+    quoteEmojiEl.style.transform = 'scale(1)';
   }, 220);
 }
 
